@@ -4,7 +4,7 @@ Portal único para las herramientas internas de General, USEGBE, URI y UFC. Los 
 
 ## Herramientas
 
-- **General:** bitácora semanal e informe mensual consolidado de actividades.
+- **General:** bitácora semanal e informe mensual consolidado de actividades y preparador de correos con adjuntos para Outlook.
 - **USEGBE:** gráficos de seguimiento a egresados, matriz comparativa de períodos y solicitud de marketing para la bolsa de empleo.
 - **Encuestas a graduados:** consolida archivos XLSX de las carreras, ignora datos personales, genera gráficos y análisis de 19 preguntas, y permite descargar un Excel consolidado, ZIP de imágenes o PDF.
 - **URI:** certificados de clases magistrales con cruce de Forms y Teams, evaluación de asistencia, revisión de nombres y roles, PDF individuales o por lote e informes Excel.
@@ -29,6 +29,16 @@ Comprobaciones de importación: `node --test src/tools/general/informe-actividad
 La herramienta **Matriz comparativa de períodos** carga un Excel anterior y uno actual, calcula el top 3 de respuestas por pregunta, aplica el catálogo de indicadores institucionales, expresa las variaciones en puntos porcentuales y descarga una matriz consolidada junto con hojas separadas por carrera y modalidad.
 
 ## Instalación y comandos
+
+### Preparador de correos con adjuntos (Outlook)
+
+Ruta `/general/preparador-correos`. Importa correos de Excel, permite asignar un PDF a cada destinatario, escribir mensajes comunes/individuales y crear borradores en el buzón Microsoft 365 conectado. Después se abren en Outlook para revisarlos, elegir la firma institucional y enviarlos. Recuerda la cuenta en el navegador e intenta renovar el acceso silenciosamente; Microsoft puede volver a solicitar MFA según las políticas institucionales.
+
+Requiere un registro SPA en Microsoft Entra, permiso delegado `Mail.ReadWrite` y las variables `VITE_OUTLOOK_CLIENT_ID` / `VITE_OUTLOOK_TENANT_ID`. Sin esa configuración se puede preparar el lote, pero no crear borradores reales. Instrucciones completas, límites y recuperación: [docs/OUTLOOK_CORREOS.md](docs/OUTLOOK_CORREOS.md). Los borradores y adjuntos van directamente a Microsoft Graph, sin Firebase. PDF hasta 2,9 MB cada uno; 500 destinatarios por lote. El lote se conserva al recargar la misma pestaña; los PDF se deben volver a cargar.
+
+Pruebas de importación, asignaciones y solicitudes Graph simuladas: `node --test src/tools/general/preparador-correos/lib/correos.test.js`.
+
+### Entorno de desarrollo
 
 Requiere Node.js 22.13 o superior (recomendado Node.js 24 LTS) y npm 9 o superior, por la versión de PDF.js usada en la vista previa editable.
 

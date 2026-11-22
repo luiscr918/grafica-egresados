@@ -1,4 +1,4 @@
-import { Award, BarChart3, BriefcaseBusiness, Building2, ClipboardList, GraduationCap, Landmark } from 'lucide-react'
+import { Award, BarChart3, BriefcaseBusiness, Building2, ClipboardList, GraduationCap, Landmark, Mail } from 'lucide-react'
 import { lazy } from 'react'
 
 export const areas = [
@@ -14,6 +14,13 @@ export const areas = [
         descripcion: 'Registra actividades semanales, importa Trello y genera informes consolidados en Word.',
         icono: ClipboardList,
         componente: lazy(() => import('../tools/general/informe-actividades/InformeActividades.jsx')),
+      },
+      {
+        id: 'preparador-correos',
+        nombre: 'Preparador de correos con adjuntos',
+        descripcion: 'Importa correos desde Excel, asigna certificados PDF y prepara borradores en Outlook para revisar y firmar.',
+        icono: Mail,
+        componente: lazy(() => import('../tools/general/preparador-correos/PreparadorCorreos.jsx')),
       },
     ],
   },

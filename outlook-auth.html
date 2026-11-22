@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Conectando Outlook</title>
+  </head>
+  <body>
+    <p id="status">Completando el inicio de sesión con Microsoft…</p>
+    <script type="module">
+      import { broadcastResponseToMainFrame } from '@azure/msal-browser/redirect-bridge'
+      broadcastResponseToMainFrame().catch(() => {
+        document.getElementById('status').textContent = 'No se pudo completar la conexión. Cierra esta ventana y vuelve a conectar Outlook desde el portal.'
+      })
+    </script>
+  </body>
+</html>
