@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Eye, Merge, RotateCw, X } from 'lucide-react'
-import { clean, formatDuration, ROLE_LABELS, titleCase } from './lib/model.js'
+import { clean, formatDuration, hasFixedEmail, recipientEmail, ROLE_LABELS, titleCase, validRecipientEmail } from './lib/model.js'
 
 export default function PersonReview({ person, people, registrations, onChange, onLink, onMerge, onPreview, onClose }) {
   const [mergeId, setMergeId] = useState('')
@@ -11,6 +11,11 @@ export default function PersonReview({ person, people, registrations, onChange, 
   return <section className="cert-review-panel">
     <div className="cert-panel-heading"><div><p className="eyebrow">Revisión individual</p><h3>{person.certificateName || 'Persona sin nombre'}</h3></div><button type="button" className="icon-button" onClick={onClose} aria-label="Cerrar revisión"><X size={17} /></button></div>
     <div className="cert-fields">
+      <label className="cert-full">Correo para enviar el certificado<input type="email" value={recipientEmail(person)} readOnly={hasFixedEmail(person)} onChange={(e) => update('email', e.target.value)} placeholder="nombre@ejemplo.com" aria-invalid={!validRecipientEmail(recipientEmail(person))} />
+        <span className="cert-help">{hasFixedEmail(person) ? 'Correo fijo de Yesenia Ortega.' : 'Se toma inicialmente de Forms. Puedes corregirlo o completarlo manualmente, también para ponentes. Guarda el evento para conservar el cambio.'}</span>
+      </label>
+      {!validRecipientEmail(recipientEmail(person)) && <p className="message message-error cert-full" role="alert">Escribe un correo válido o deja el campo vacío para completarlo después.</p>}
+      {person.registration?.emails?.length > 0 && <p className="cert-help cert-full">Correos originales de Forms: {person.registration.emails.join(' / ')}. Editar el correo de envío conserva estos datos.</p>}
       <label className="cert-full">Nombre que se imprimirá (nombres primero y apellidos después)<input value={person.certificateName} onChange={(e) => onChange({ ...person, certificateName: e.target.value, nameConfirmed: false })} /></label>
       <div className="cert-full cert-name-tools">{originalOptions.map((original, i) => <button type="button" className="cert-text-button" key={i} onClick={() => onChange({ ...person, certificateName: titleCase(original), nameConfirmed: false })}>Usar original {i === 0 && person.originalForm ? 'Forms' : 'Teams'}</button>)}<label>Palabras iniciales a mover<select value={rotateCount} onChange={(e) => setRotateCount(Number(e.target.value))}>{[1, 2, 3, 4].map((n) => <option key={n}>{n}</option>)}</select></label><button type="button" className="button button-light" onClick={() => { const words = clean(person.certificateName).split(' '); if (words.length > rotateCount) onChange({ ...person, certificateName: [...words.slice(rotateCount), ...words.slice(0, rotateCount)].join(' '), nameConfirmed: false }) }}><RotateCw size={14} /> Mover al final</button></div>
       <label className="cert-checkbox cert-full"><input type="checkbox" checked={person.nameConfirmed} onChange={(e) => update('nameConfirmed', e.target.checked)} /> Revisé el nombre, su orden y ortografía.</label>

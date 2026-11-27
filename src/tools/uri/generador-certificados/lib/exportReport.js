@@ -1,5 +1,5 @@
 import XLSX from 'xlsx-js-style'
-import { evaluatedRoster, formatDuration, ROLE_LABELS, windowOf } from './model.js'
+import { evaluatedRoster, formatDuration, recipientEmail, ROLE_LABELS, windowOf } from './model.js'
 
 const heading = { font: { bold: true, color: { rgb: 'FFFFFF' } }, fill: { fgColor: { rgb: '193C5E' } }, alignment: { vertical: 'center', wrapText: true } }
 
@@ -34,10 +34,10 @@ export function buildReportWorkbook(event, people, sourceInfo = {}) {
   appendSheet(book, 'Resumen', summary, 0, [33, 100])
   const recipientRows = [
     ['LISTA PARA EMISIÓN DE CERTIFICADOS', event.title, '', '', '', ''],
-    ['Nombre completo', 'Asistencia en la clase', 'Total reportado en Teams', 'Correo registrado en Forms', 'Rol en la clase', 'Criterio'],
-    ...recipients.map((p) => [p.certificateName, formatDuration(p.evaluation.seconds), formatDuration(p.evaluation.totalSeconds), p.registration?.emails.join(' / ') || '', ROLE_LABELS[p.role], p.evaluation.label]),
+    ['Nombre completo', 'Asistencia en la clase', 'Total reportado en Teams', 'Correo para envío', 'Rol en la clase', 'Criterio', 'Correos originales de Forms'],
+    ...recipients.map((p) => [p.certificateName, formatDuration(p.evaluation.seconds), formatDuration(p.evaluation.totalSeconds), recipientEmail(p), ROLE_LABELS[p.role], p.evaluation.label, p.registration?.emails.join(' / ') || '']),
   ]
-  appendSheet(book, 'Para certificados', recipientRows, 1, [48, 23, 26, 40, 22, 35])
+  appendSheet(book, 'Para certificados', recipientRows, 1, [48, 23, 26, 40, 22, 35, 45])
   const detailHeaders = ['Nombre para certificado', 'Nombre original Teams', 'Nombre original Forms', 'Rol', 'Forms vinculado', 'Asistencia efectiva', 'Porcentaje', 'Total Teams', 'Resultado', 'Vínculo', 'Observaciones']
   const detail = (p) => [p.certificateName, p.originalTeams, p.originalForm, ROLE_LABELS[p.role], p.registration ? 'Sí' : 'No / exento según rol', formatDuration(p.evaluation.seconds), `${p.evaluation.percentage?.toFixed(2) || '0.00'} %`, formatDuration(p.evaluation.totalSeconds), p.evaluation.label, p.matchMethod || (p.snapshot ? 'Expediente guardado' : ''), [p.notes, p.registration?.consentIssue ? `Autorización con observación${p.consentReviewed ? ' revisada' : ' pendiente'}` : ''].filter(Boolean).join(' · ')]
   appendSheet(book, 'Detalle de evaluación', [detailHeaders, ...roster.map(detail)], 0, [44, 44, 44, 24, 22, 22, 16, 20, 45, 30, 55])

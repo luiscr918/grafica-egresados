@@ -26,6 +26,17 @@ export const headerKey = (value) => normalize(value).replace(/[^a-z0-9]/g, '')
 export const emailKey = (value) => clean(value).toLowerCase()
 export const nameKey = (value) => normalize(value).replace(/\(.*?\)/g, '').replace(/[^a-z ]/g, ' ').split(/\s+/).filter(Boolean).sort().join(' ')
 
+export const YESENIA_EMAIL = 'magaliyeseniaortega1212@gmail.com'
+export function hasFixedEmail(person) {
+  const names = normalize(person.certificateName).split(/\s+/)
+  return names.includes('yesenia') && names.includes('ortega')
+}
+export function recipientEmail(person) {
+  if (hasFixedEmail(person)) return YESENIA_EMAIL
+  return emailKey(person.email ?? person.registration?.emails?.[0] ?? '')
+}
+export const validRecipientEmail = (email) => !email || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+
 export function titleCase(value) {
   return clean(value).toLocaleLowerCase('es').split(' ').map((word, i) => i && ['de', 'del', 'la', 'las', 'los', 'y'].includes(word) ? word : word.charAt(0).toLocaleUpperCase('es') + word.slice(1)).join(' ')
 }
@@ -121,10 +132,12 @@ export function createSnapshot(event, people) {
   validateCertificateEvent(event)
   const recipients = evaluatedRoster(people, event).filter((p) => p.evaluation.eligible)
   if (!recipients.length) throw new Error('Todavía no hay acreedores listos para certificar.')
+  for (const person of recipients) if (!validRecipientEmail(recipientEmail(person))) throw new Error(`Revisa el correo de ${person.certificateName}: escribe una dirección válida o deja el campo vacío para completarlo después.`)
   return {
     schemaVersion: 1, event: JSON.parse(JSON.stringify(event)),
     recipients: recipients.map((p) => ({
       id: p.id, certificateName: clean(p.certificateName), role: p.role, include: true, nameConfirmed: true,
+      email: recipientEmail(p),
       notes: clean(p.notes), consentReviewed: Boolean(p.consentReviewed),
       registration: p.registration ? { id: p.registration.id, name: p.registration.name, emails: p.registration.emails, consentIssue: p.registration.consentIssue } : null,
       originalTeams: p.originalTeams || '', originalForm: p.originalForm || '',

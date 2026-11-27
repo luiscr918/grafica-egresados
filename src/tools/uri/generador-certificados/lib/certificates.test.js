@@ -2,9 +2,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
 import { PDFDocument, PDFName, StandardFonts } from 'pdf-lib'
-import { blankEvent, civilTime, createSnapshot, evaluatePerson, formatDuration, policyKey, unionSeconds, validateCertificateEvent, windowOf } from './model.js'
+import { blankEvent, civilTime, createSnapshot, evaluatePerson, formatDuration, policyKey, recipientEmail, unionSeconds, validateCertificateEvent, windowOf, YESENIA_EMAIL } from './model.js'
 import { formTable, parseDelimited, parseDuration, parseForms, parseTeams, parseTeamsDate, readSheets } from './importFiles.js'
-import { buildRoster, linkRegistration, mergePeople, organizerPerson } from './roster.js'
+import { addPerson, buildRoster, linkRegistration, mergePeople, organizerPerson } from './roster.js'
 import { fitText, generateCertificates, loadCertificateAssets } from './certificates.js'
 import { buildReportWorkbook } from './exportReport.js'
 import { alignBox, applySignaturesToModel, changeDesign, designBoxes, constrainBox, resizeBox } from './design.js'
@@ -92,6 +92,50 @@ test('Forms deduplicates identity, keeps accents and aggregates duplicate answer
   assert.equal(forms.duplicates, 1)
   assert.equal(forms.registrations[0].consentIssue, true)
   assert.deepEqual(forms.registrations[0].emails, ['a@example.org', 'b@example.org'])
+})
+
+test('Delivery email survives saving/reopening and export without changing original Forms emails', () => {
+  const p = person()
+  p.registration.emails.push('alternativo@example.org')
+  assert.equal(recipientEmail(p), 'persona@example.org')
+  const first = createSnapshot(event(), [p]).recipients[0]
+  assert.equal(first.email, 'persona@example.org')
+  const edited = { ...first, email: ' Ponente@Example.org ' }
+  const reopened = JSON.parse(JSON.stringify(createSnapshot(event(), [edited]))).recipients[0]
+  assert.equal(reopened.email, 'ponente@example.org')
+  assert.deepEqual(reopened.registration.emails, ['persona@example.org', 'alternativo@example.org'])
+  assert.equal(evaluatePerson(reopened, event()).eligible, true)
+  const sheet = buildReportWorkbook(event(), [reopened]).Sheets['Para certificados']
+  assert.equal(sheet.D3.v, 'ponente@example.org')
+  assert.equal(sheet.G3.v, 'persona@example.org / alternativo@example.org')
+  delete reopened.email // Compatibility with expedientes saved before the field existed.
+  assert.equal(recipientEmail(reopened), 'persona@example.org')
+  assert.equal(createSnapshot(event(), [{ ...reopened, email: '' }]).recipients[0].email, '')
+  assert.throws(() => createSnapshot(event(), [{ ...p, email: 'correo incorrecto' }]), /Revisa el correo/)
+})
+
+test('Manual speakers can complete email without Forms; Yesenia always uses the fixed email', () => {
+  const speaker = { ...addPerson(), certificateName: 'Ana Pérez', nameConfirmed: true, email: 'ana@example.org' }
+  const yesenia = { ...organizerPerson(blankEvent().organizerName), email: 'mortegaf@itsqmet.edu.ec' }
+  const saved = createSnapshot(event(), [speaker, yesenia]).recipients
+  assert.equal(saved[0].email, 'ana@example.org')
+  assert.equal(saved[0].registration, null)
+  assert.equal(saved[1].email, YESENIA_EMAIL)
+  assert.equal(recipientEmail({ ...yesenia, certificateName: 'Ortega Flores Magali Yesenia' }), YESENIA_EMAIL)
+  assert.equal(createSnapshot(event(), [{ ...speaker, email: '' }]).recipients[0].email, '')
+})
+
+test('Link changes update the delivery address; merging preserves a manually completed email', () => {
+  const target = { ...person(), id: 'target', email: 'corregido@example.org', originalTeams: 'María Pérez' }
+  const registration = { ...person().registration, id: 'other', emails: ['nuevo@example.org'] }
+  const linked = linkRegistration([target], target.id, registration)
+  assert.equal(recipientEmail(linked.find((p) => p.id === target.id)), 'nuevo@example.org')
+  assert.equal(recipientEmail(linked.find((p) => p.id === 'f1')), 'persona@example.org')
+  const unlinked = linkRegistration([target], target.id, null)
+  assert.equal(recipientEmail(unlinked.find((p) => p.id === target.id)), '')
+  const source = { ...person(), id: 'source', registration: null, email: 'manual@example.org' }
+  const merged = mergePeople([{ ...target, email: undefined }, source], target.id, source.id)
+  assert.equal(recipientEmail(merged[0]), 'manual@example.org')
 })
 
 test('Manual linking cannot double-assign a registration; merges preserve intervals', () => {

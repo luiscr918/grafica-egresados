@@ -42,7 +42,7 @@ export function linkRegistration(people, personId, registration) {
   const owner = people.find((p) => p.id !== personId && p.registration?.id === registration?.id)
   if (owner?.originalTeams) throw new Error('Esta inscripción ya está vinculada a otra asistencia. Si son la misma persona, fusiona primero sus registros.')
   const linked = people.filter((p) => !registration || p.id === personId || p.id !== owner?.id).map((p) => p.id !== personId ? p : {
-    ...p, registration, originalForm: registration?.name || '', matchMethod: registration ? 'Vínculo manual confirmado' : '',
+    ...p, registration, email: registration?.emails[0] || '', originalForm: registration?.name || '', matchMethod: registration ? 'Vínculo manual confirmado' : '',
     certificateName: registration ? proposeName(registration.name, p.originalTeams) : p.certificateName,
     nameConfirmed: false, consentReviewed: false,
   })
@@ -59,7 +59,7 @@ export function mergePeople(people, targetId, sourceId) {
   if (target.registration && source.registration && target.registration.id !== source.registration.id) throw new Error('Los registros tienen inscripciones distintas. Desvincula primero la inscripción incorrecta.')
   const registration = target.registration || source.registration
   return people.filter((p) => p.id !== sourceId).map((p) => p.id !== targetId ? p : {
-    ...p, registration, originalForm: registration?.name || '',
+    ...p, registration, email: target.email ?? source.email ?? registration?.emails[0] ?? '', originalForm: registration?.name || '',
     originalTeams: [target.originalTeams, source.originalTeams].filter(Boolean).join(' / '),
     sessions: [...target.sessions, ...source.sessions], incomplete: Boolean(target.incomplete || source.incomplete),
     reportedSeconds: (target.reportedSeconds || 0) + (source.reportedSeconds || 0),
