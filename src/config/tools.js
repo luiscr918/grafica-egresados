@@ -51,6 +51,13 @@ export const areas = [
         icono: BriefcaseBusiness,
         componente: lazy(() => import('../tools/usegbe/solicitud-marketing/SolicitudMarketing.jsx')),
       },
+      {
+        id: 'masterclass',
+        nombre: 'Masterclass · Excel para certificados',
+        descripcion: 'Cruza Forms y Teams, revisa quién aplica y prepara el Excel exacto para software, con respaldo opcional de toda la evaluación.',
+        icono: Award,
+        componente: lazy(() => import('../tools/usegbe/masterclass/Masterclass.jsx')),
+      },
     ],
   },
   {

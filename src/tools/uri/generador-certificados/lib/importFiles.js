@@ -3,10 +3,10 @@ import { civilTime, clean, emailKey, headerKey, nameKey, normalize, unionSeconds
 
 export const FORM_COLUMNS = {
   name: { label: 'Nombre completo', patterns: ['apellidosynombres', 'nombresyapellidos', 'nombrecompleto'] },
-  identity: { label: 'Cédula / identificación', patterns: ['numerodecedula', 'cedula', 'identificacion', 'numeroidentificacion'] },
+  identity: { label: 'Cédula / identificación', patterns: ['numerodecedula', 'digitesunumerodecedula', 'cedula', 'identificacion', 'numeroidentificacion'] },
   institutionalEmail: { label: 'Correo institucional', patterns: ['correoelectronicoinstitucional', 'correoinstitucional'] },
   personalEmail: { label: 'Correo personal', patterns: ['correoelectronicopersonal', 'correopersonal', 'correoelectronico'] },
-  institution: { label: 'Institución', patterns: ['institucionalaquepertenece', 'institucion'] },
+  institution: { label: 'Institución', patterns: ['institucionalaquepertenece', 'nombredelainstitucionalaquepertenece', 'institucion'] },
 }
 
 function findColumn(headers, candidates) { return headers.findIndex((h) => candidates.includes(headerKey(h))) }
@@ -15,17 +15,30 @@ export function formTable(rows) {
   const headerIndex = rows.findIndex((row) => row.some((cell) => FORM_COLUMNS.name.patterns.includes(headerKey(cell))))
   const index = headerIndex < 0 ? 0 : headerIndex
   const headers = (rows[index] || []).map(clean)
-  return { headers, rows: rows.slice(index + 1).filter((r) => r.some((v) => clean(v))), mapping: Object.fromEntries(Object.entries(FORM_COLUMNS).map(([key, config]) => [key, findColumn(headers, config.patterns)])) }
+  const data = rows.slice(index + 1).filter((r) => r.some((v) => clean(v)))
+  const mapping = Object.fromEntries(Object.entries(FORM_COLUMNS).map(([key, config]) => [key, findColumn(headers, config.patterns)]))
+  // Forms puede incluir el correo de sistema ("anonymous") y otra pregunta con
+  // el mismo encabezado. Priorizar correo personal explícito y luego datos válidos.
+  const personalColumns = headers.map((h, i) => ({ index: i, key: headerKey(h) })).filter((h) => FORM_COLUMNS.personalEmail.patterns.includes(h.key))
+  personalColumns.sort((a, b) => {
+    const specific = (column) => column.key !== 'correoelectronico' ? 1 : 0
+    const valid = (column) => data.filter((r) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailKey(r[column.index]))).length
+    return specific(b) - specific(a) || valid(b) - valid(a) || a.index - b.index
+  })
+  if (personalColumns.length) mapping.personalEmail = personalColumns[0].index
+  return { headers, rows: data, mapping }
 }
 
 export function parseForms(table, mapping = table.mapping) {
   if (Number(mapping.name) < 0 || !table.headers.length) throw new Error('Selecciona la columna de nombres completos de Forms.')
   const groups = new Map(), warnings = []
+  const affiliationColumn = table.headers.findIndex((header) => headerKey(header) === 'seleccionaunadelassiguientesopciones')
   let blankNames = 0
   for (const [index, row] of table.rows.entries()) {
     const name = clean(row[Number(mapping.name)])
     if (!name) { blankNames++; continue }
     const identity = clean(row[Number(mapping.identity)]).replace(/\s/g, '')
+    const affiliation = affiliationColumn >= 0 ? clean(row[affiliationColumn]) : ''
     const emails = [...new Set([mapping.institutionalEmail, mapping.personalEmail].map((i) => Number(i) >= 0 ? emailKey(row[Number(i)]) : '').filter((v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)))]
     // No name-only deduplication: different people may share a name.
     const key = identity ? `id:${identity}` : emails.length ? `email:${emails[0]}` : `row:${index}`
@@ -35,8 +48,9 @@ export function parseForms(table, mapping = table.mapping) {
       existing.emails = [...new Set([...existing.emails, ...emails])]
       existing.names = [...new Set([...existing.names, name])]
       existing.consentIssue ||= consentIssue
+      if (affiliation && !existing.affiliation) existing.affiliation = affiliation
       existing.responses++
-    } else groups.set(key, { id: `forms-${key}`, name, names: [name], emails, institution: clean(row[Number(mapping.institution)]), consentIssue, responses: 1 })
+    } else groups.set(key, { id: `forms-${key}`, name, names: [name], emails, institution: clean(row[Number(mapping.institution)]), ...(affiliation ? { affiliation } : {}), consentIssue, responses: 1 })
   }
   if (!groups.size) throw new Error('Forms no contiene registros con nombre en la columna seleccionada.')
   if (blankNames) warnings.push(`${blankNames} respuestas sin nombre se omitieron.`)

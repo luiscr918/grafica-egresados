@@ -8,6 +8,7 @@ Portal único para las herramientas internas de General, USEGBE, URI y UFC. Los 
 - **USEGBE:** gráficos de seguimiento a egresados, matriz comparativa de períodos y solicitud de marketing para la bolsa de empleo.
 - **Encuestas a graduados:** consolida archivos XLSX de las carreras, ignora datos personales, genera gráficos y análisis de 19 preguntas, y permite descargar un Excel consolidado, ZIP de imágenes o PDF.
 - **URI:** certificados de clases magistrales con cruce de Forms y Teams, evaluación de asistencia, revisión de nombres y roles, PDF individuales o por lote e informes Excel.
+- **Masterclass (USEGBE):** misma revisión de Forms/Teams, Excel con el formato original de `Datos_vehiculo.xlsx` para software y respaldo manual de toda la lista evaluada, con motivos.
 - **UFC:** área preparada para futuras herramientas.
 
 El generador de gráficos conserva la carga de Excel ancho y largo, incluyendo un solo archivo con varias carreras, normalización, detección de duplicados, gráficos por pregunta/carrera, exportación PNG, copia de imágenes y descarga de ZIP y PDF. Todo se procesa localmente en el navegador.
@@ -88,6 +89,16 @@ node scripts/verify-certificate-pdf.mjs <directorio-existente-de-salida>
 ```
 
 La prueba opcional `scripts/verify-certificate-ui.mjs <directorio-temporal-con-playwright>` utiliza Edge, carga los originales KFC y comprueba cruce manual, PDF, ZIP, Excel, vista móvil y conservación del trabajo ante un guardado denegado. También verifica arrastre y redimensionado del editor, reducción de letra, independencia de modelos, restauración y las posiciones/tamaños de texto en PDF y ZIP descargados, además de la regresión de revisión El Chaco. Monta el componente con un UID sintético no autorizado; no accede a Firebase real. No requiere instalar Playwright como dependencia de producción.
+
+## Masterclass · Excel para certificados
+
+Ruta `/usegbe/masterclass`. Completar los campos del Excel, cargar Forms y Teams, confirmar el tramo y revisar nombres/roles/correos. La descarga conserva Hoja1, las 13 columnas exactas, estilos, anchos, fecha y campos `-` de la plantilla original. El correo procede de Forms y admite corrección. Yesenia siempre incluida con nombre/correo fijos y 40 horas; ponentes 40 y participantes 3 por defecto, editables por rol o persona.
+
+**Guardar respaldo** es opcional: conserva en Firebase todos los evaluados, incluidos no aptos/pendientes, con sus motivos, asistencia resumida y decisiones. Se puede abrir, actualizar, eliminar y volver a descargar el Excel. No almacena archivos originales ni el Excel generado. Cambiar la política temporal o reconstruir cruces exige recargar originales. Uso y reglas: [docs/FIREBASE_MASTERCLASS.md](docs/FIREBASE_MASTERCLASS.md).
+
+El cruce de Masterclass reconoce correos exactos y nombres completos únicos aunque el correo de Teams sea institucional y el de Forms personal. Los nombres abreviados muestran propuestas visibles con botón **Vincular Forms de…** para confirmar. Siempre se utiliza el correo de Forms/corrección revisada para el Excel; vincular no confirma automáticamente el nombre ni aprueba la asistencia.
+
+Verificación: `npm run test:masterclass`. Prueba opcional Edge/Playwright: `node scripts/verify-masterclass-ui.mjs <directorio-temporal-con-playwright>`; utiliza Forms real y Teams sintético y un adaptador de persistencia simulado, sin operaciones reales en Firebase. Añadir `--real-teams` para usar también `registro_teams.csv` de la raíz y comprobar el caso de José.
 
 ## Agregar una herramienta
 

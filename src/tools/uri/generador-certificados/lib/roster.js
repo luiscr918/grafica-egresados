@@ -5,11 +5,18 @@ export function organizerPerson(name) {
   return { id: 'organizer', certificateName: name, nameConfirmed: true, role: 'organizer', include: true, registration: null, sessions: [], originalTeams: '', originalForm: '', notes: '', consentReviewed: false }
 }
 
-export function buildRoster(forms, teams, organizerName) {
+export function buildRoster(forms, teams, organizerName, { matchUniqueNames = false } = {}) {
   const registrations = forms?.registrations || [], used = new Set()
+  const attendees = teams?.people || []
+  const emailMatchesFor = (person) => registrations.filter((r) => r.emails.some((e) => person.emails.includes(emailKey(e))))
+  const emailMatchesByPerson = new Map(attendees.map((p) => [p, emailMatchesFor(p)]))
+  const matchesFullName = (person, registration) => {
+    const key = nameKey(person.name)
+    return key.split(' ').length >= 3 && (registration.names || [registration.name]).some((name) => nameKey(name) === key)
+  }
   const organizer = organizerPerson(organizerName)
   const people = []
-  for (const person of teams?.people || []) {
+  for (const person of attendees) {
     if (nameKey(person.name) === nameKey(organizerName) || person.emails.includes('mortegaf@itsqmet.edu.ec')) {
       organizer.sessions.push(...person.sessions)
       organizer.reportedSeconds = (organizer.reportedSeconds || 0) + person.reportedSeconds
@@ -17,15 +24,28 @@ export function buildRoster(forms, teams, organizerName) {
       organizer.incomplete = person.incomplete || false
       continue
     }
-    const emailMatches = registrations.filter((r) => r.emails.some((e) => person.emails.includes(emailKey(e))))
-    const registration = emailMatches.length === 1 && !used.has(emailMatches[0].id) ? emailMatches[0] : null
+    const emailMatches = emailMatchesByPerson.get(person)
+    let registration = emailMatches.length === 1 && !used.has(emailMatches[0].id) ? emailMatches[0] : null
+    let matchMethod = registration ? 'Correo exacto' : ''
+    if (!registration && !emailMatches.length && matchUniqueNames) {
+      const matches = registrations.filter((r) => matchesFullName(person, r))
+      const candidate = matches.length === 1 ? matches[0] : null
+      // No asignar homónimos ni robar un Forms que corresponde por correo a otro
+      // asistente, independientemente del orden en el CSV.
+      if (candidate && !used.has(candidate.id)
+        && attendees.filter((other) => matchesFullName(other, candidate)).length === 1
+        && !attendees.some((other) => other !== person && emailMatchesByPerson.get(other).some((r) => r.id === candidate.id))) {
+        registration = candidate
+        matchMethod = 'Nombre completo único'
+      }
+    }
     if (registration) used.add(registration.id)
     people.push({
       id: person.id, certificateName: proposeName(registration?.name, person.name), nameConfirmed: false,
       role: /moderador|presenter/.test(normalize(person.teamsRole)) ? 'review' : 'participant',
       include: true, registration, sessions: person.sessions, reportedSeconds: person.reportedSeconds, incomplete: Boolean(person.incomplete),
       originalTeams: person.name, originalForm: registration?.name || '', teamsRole: person.teamsRole,
-      matchMethod: registration ? 'Correo exacto' : '', candidateIds: possibleRegistrations(person, registrations),
+      matchMethod, candidateIds: possibleRegistrations(person, registrations),
       notes: '', consentReviewed: false,
     })
   }
