@@ -8,7 +8,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "test:certificados": "node --test src/tools/uri/generador-certificados/lib/certificates.test.js",
-    "test:masterclass": "node --test src/tools/usegbe/masterclass/lib/masterclass.test.js"
+    "test:masterclass": "node --test src/tools/usegbe/masterclass/lib/masterclass.test.js",
+    "test:clases": "node --test src/tools/general/informe-clases/lib/clases.test.js"
   },
   "dependencies": {
     "@azure/msal-browser": "^5.30.0",

@@ -22,6 +22,13 @@ export const areas = [
         icono: Mail,
         componente: lazy(() => import('../tools/general/preparador-correos/PreparadorCorreos.jsx')),
       },
+      {
+        id: 'informe-clases',
+        nombre: 'Informe de clases y hoja financiera',
+        descripcion: 'Guarda informes de clases en Firebase y genera Excel y PDF institucionales con tiempos reales y evidencias enlazadas.',
+        icono: ClipboardList,
+        componente: lazy(() => import('../tools/general/informe-clases/InformeClases.jsx')),
+      },
     ],
   },
   {

@@ -1,10 +1,10 @@
 # Portal de herramientas internas ITSQMET
 
-Portal único para las herramientas internas de General, USEGBE, URI y UFC. Los archivos y documentos se procesan en el navegador. La bitácora y los certificados utilizan Firebase Authentication y Firestore para el acceso y guardado de expedientes.
+Portal único para las herramientas internas de General, USEGBE, URI y UFC. Los archivos y documentos se procesan en el navegador. La bitácora, los informes de clases y los certificados utilizan Firebase Authentication y Firestore para el acceso y guardado de expedientes.
 
 ## Herramientas
 
-- **General:** bitácora semanal e informe mensual consolidado de actividades y preparador de correos con adjuntos para Outlook.
+- **General:** bitácora e informe mensual de actividades, preparador de correos para Outlook e informe de clases con hoja financiera y evidencias en Excel/PDF.
 - **USEGBE:** gráficos de seguimiento a egresados, matriz comparativa de períodos y solicitud de marketing para la bolsa de empleo.
 - **Encuestas a graduados:** consolida archivos XLSX de las carreras, ignora datos personales, genera gráficos y análisis de 19 preguntas, y permite descargar un Excel consolidado, ZIP de imágenes o PDF.
 - **URI:** certificados de clases magistrales con cruce de Forms y Teams, evaluación de asistencia, revisión de nombres y roles, PDF individuales o por lote e informes Excel.
@@ -38,6 +38,20 @@ Ruta `/general/preparador-correos`. Importa correos de Excel, permite asignar un
 Requiere un registro SPA en Microsoft Entra, permiso delegado `Mail.ReadWrite` y las variables `VITE_OUTLOOK_CLIENT_ID` / `VITE_OUTLOOK_TENANT_ID`. Sin esa configuración se puede preparar el lote, pero no crear borradores reales. Instrucciones completas, límites y recuperación: [docs/OUTLOOK_CORREOS.md](docs/OUTLOOK_CORREOS.md). Los borradores y adjuntos van directamente a Microsoft Graph, sin Firebase. PDF hasta 2,9 MB cada uno; 500 destinatarios por lote. El lote se conserva al recargar la misma pestaña; los PDF se deben volver a cargar.
 
 Pruebas de importación, asignaciones y solicitudes Graph simuladas: `node --test src/tools/general/preparador-correos/lib/correos.test.js`.
+
+### Informe de clases y hoja financiera
+
+Ruta `/general/informe-clases`, con la misma cuenta autorizada de bitácora/certificados. Registro manual de docente, período, materias y hasta 100 clases con fecha, concepto, carrera, horas/minutos, valor por hora, observaciones y URL de evidencia. Genera Excel editable con el diseño/logo originales y PDF A4 con espacios para firmas y enlaces clicables «Abrir evidencia en SharePoint». Hasta 16 clases por página financiera y tres evidencias por página; las páginas financieras intermedias muestran subtotal y la última el total del informe.
+
+Las duraciones son tiempos reales, no decimales: `1:57` equivale a 1 h 57 min. En el formulario se ingresan horas y minutos por separado. En el Excel nuevo, editar la columna F usando **1:57**, no 1.57; el formato muestra `1 h 57 min`. El total y las fechas/duraciones de las evidencias tienen fórmulas. Para cambiar el año en Excel, editar la fecha de la evidencia o el año de su fórmula `DATE`.
+
+**Cargar Excel corregido** admite `.xlsx` hasta 10 MB de esta herramienta y los tres modelos originales. Mantener las filas, columnas, celdas combinadas y bloques de evidencia; agregar/quitar clases desde la herramienta. Los datos generales se leen de la primera página financiera. Fecha (mes/día), concepto, duración, tarifa y observaciones se toman de la tabla financiera; año, carrera y URL, del bloque de evidencia correspondiente. En plantillas antiguas se interpreta `1.57` como 1 h 57 min. Se recalcula siempre el total, sin confiar en la fórmula ni en el total guardado. Se recupera el destino exacto del hipervínculo, incluyendo parámetros y caracteres escapados; también se admite una URL completa escrita como texto. Una importación fallida conserva el formulario.
+
+El PDF se construye con el diseño institucional y los datos revisados; vista previa y descarga usan los mismos bytes. Modificar datos invalida la vista previa anterior. El documento queda listo para firmar posteriormente en FirmaEC. **Guardar en Firebase** conserva datos y enlaces en `users/{uid}/classReports/{reportId}`, sin originales ni PDF/Excel. **Mis informes** permite abrir, actualizar, eliminar y **Abrir y preparar PDF** directamente. Guardar de nuevo actualiza el mismo ID. El Excel importado inicia un informe nuevo para evitar sustituir involuntariamente otro expediente. Guardar manualmente antes de salir; los errores conservan los datos del formulario.
+
+Agosto, septiembre y noviembre de 2026 ya están cargados en Firebase desde los originales revisados, con totales de **4 h 24 min**, **5 h 57 min** y **5 h 14 min**, respectivamente. No se incluyen datos personales ni URL de esos informes en recursos públicos del portal. Modelo, permisos y carga administrativa idempotente: [docs/FIREBASE_INFORME_CLASES.md](docs/FIREBASE_INFORME_CLASES.md).
+
+Recursos públicos sin datos históricos en `public/informe-clases/`, derivados de `borrar despusito/hoja_septiembre.xlsx` mediante `python scripts/prepare-class-report-template.py` (el original se necesita solo para reconstruir recursos). Comprobaciones: `npm run test:clases`; generación de muestras reales: `node scripts/verify-class-report.mjs <directorio-existente>`; navegador: `node scripts/verify-class-report-ui.mjs <temporal-con-playwright>`; apertura/cálculo/exportación con Excel instalado: `pwsh -File scripts/verify-class-report-excel.ps1 -OutputDirectory <directorio-con-muestras>`. Los originales son opcionales en las pruebas de dominio; se indican como omitidos si no están disponibles.
 
 ### Entorno de desarrollo
 
