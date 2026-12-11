@@ -24,7 +24,7 @@ Ruta `/general/informe-clases`. Se utiliza la misma instancia Firebase, sesión 
 
 ## Permisos
 
-El 2026-12-02 se consultaron las reglas desplegadas de `app-fire-394da`: ya incluyen un `match /users/{uid}` con `match /{document=**}` que permite lectura/escritura exclusivamente al UID autorizado y dueño de la ruta. Esa regla recursiva ya cubre `classReports`; **no fue necesario cambiar ni desplegar reglas**.
+El 2026-12-02 se consultaron las reglas desplegadas del proyecto indicado por `VITE_FIREBASE_PROJECT_ID` en `.env`: ya incluyen un `match /users/{uid}` con `match /{document=**}` que permite lectura/escritura exclusivamente al UID autorizado y dueño de la ruta. Esa regla recursiva ya cubre `classReports`; **no fue necesario cambiar ni desplegar reglas**.
 
 Si se utiliza otra configuración que no cubre esta subcolección, la regla equivalente es, dentro de `match /databases/{database}/documents` y conservando las demás reglas:
 
