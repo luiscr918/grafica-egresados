@@ -1,15 +1,43 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Eye, Merge, RotateCw, X } from 'lucide-react'
 import { clean, formatDuration, hasFixedEmail, recipientEmail, ROLE_LABELS, titleCase, validRecipientEmail } from './lib/model.js'
 
 export default function PersonReview({ person, people, registrations, onChange, onLink, onMerge, onPreview, onClose, masterclass = false, hours }) {
   const [mergeId, setMergeId] = useState('')
   const [rotateCount, setRotateCount] = useState(2)
+  const panelRef = useRef(null)
+  const headingRef = useRef(null)
+  useEffect(() => {
+    const trigger = document.activeElement
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    headingRef.current?.focus({ preventScroll: true })
+    const keepFocus = (e) => {
+      // Las confirmaciones y avisos existentes deben poder recibir el foco.
+      if (!panelRef.current?.contains(e.target) && !e.target.closest('.swal2-container')) headingRef.current?.focus({ preventScroll: true })
+    }
+    document.addEventListener('focusin', keepFocus)
+    return () => {
+      document.removeEventListener('focusin', keepFocus)
+      document.body.style.overflow = previousOverflow
+      if (trigger?.isConnected) trigger.focus({ preventScroll: true })
+    }
+  }, [])
+  function handleKeyDown(e) {
+    if (e.key === 'Escape') { e.stopPropagation(); onClose(); return }
+    if (e.key !== 'Tab') return
+    const controls = [...panelRef.current.querySelectorAll('button, input, select, textarea, [tabindex="0"]')].filter((node) => !node.matches(':disabled') && node.getClientRects().length)
+    const first = controls[0], last = controls.at(-1)
+    if (e.shiftKey && (document.activeElement === first || document.activeElement === headingRef.current)) { e.preventDefault(); last?.focus() }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first?.focus() }
+  }
   const update = (key, value) => onChange({ ...person, [key]: value })
   const used = new Set(people.filter((p) => p.id !== person.id && p.originalTeams).map((p) => p.registration?.id).filter(Boolean))
   const originalOptions = [...new Set([person.originalForm, person.originalTeams].filter(Boolean))]
-  return <section className="cert-review-panel">
-    <div className="cert-panel-heading"><div><p className="eyebrow">Revisión individual</p><h3>{person.certificateName || 'Persona sin nombre'}</h3></div><button type="button" className="icon-button" onClick={onClose} aria-label="Cerrar revisión"><X size={17} /></button></div>
+  return <div className="cert-review-backdrop" onKeyDown={handleKeyDown} onClick={(e) => { if (e.target === e.currentTarget) onClose() }}>
+    <section ref={panelRef} className="cert-review-panel" role="dialog" aria-modal="true" aria-labelledby="cert-review-title" aria-describedby="cert-review-description">
+    <div className="cert-panel-heading cert-review-heading"><div><p className="eyebrow">Revisión individual</p><h3 id="cert-review-title" ref={headingRef} tabIndex={-1}>{person.certificateName || 'Persona sin nombre'}</h3><p id="cert-review-description">Revisa y ajusta los datos de esta persona.</p></div><button type="button" className="icon-button" onClick={onClose} aria-label="Cerrar revisión"><X size={19} /></button></div>
+    <div className="cert-review-body">
     <div className="cert-fields">
       <label className="cert-full">Correo para enviar el certificado<input type="email" value={recipientEmail(person)} readOnly={hasFixedEmail(person)} onChange={(e) => update('email', e.target.value)} placeholder="nombre@ejemplo.com" aria-invalid={!validRecipientEmail(recipientEmail(person))} />
         <span className="cert-help">{hasFixedEmail(person) ? 'Correo fijo de Yesenia Ortega.' : 'Se toma inicialmente de Forms. Puedes corregirlo o completarlo manualmente, también para ponentes. Guarda el evento para conservar el cambio.'}</span>
@@ -31,6 +59,8 @@ export default function PersonReview({ person, people, registrations, onChange, 
       <div className="cert-merge"><label>Otro registro de la misma persona<select value={mergeId} onChange={(e) => setMergeId(e.target.value)}><option value="">Seleccionar para fusionar…</option>{people.filter((p) => p.id !== person.id && !p.snapshot).map((p) => <option key={p.id} value={p.id}>{p.certificateName} · {p.originalTeams ? 'Teams' : 'Forms'}</option>)}</select></label><button type="button" className="button button-ghost" disabled={!mergeId} onClick={() => { onMerge(mergeId); setMergeId('') }}><Merge size={15} /> Fusionar en este registro</button></div>
     </>}
     {person.registration?.consentIssue && <div className="message cert-warning"><p>Forms contiene una respuesta negativa o contradictoria de autorización. Revisa el registro original y documenta la resolución en observaciones.</p><label className="cert-checkbox"><input type="checkbox" checked={person.consentReviewed} onChange={(e) => update('consentReviewed', e.target.checked)} /> He revisado y resuelto esta observación.</label></div>}
-    {!masterclass && <button type="button" className="button button-primary" disabled={!person.evaluation.eligible} onClick={onPreview}><Eye size={16} /> Vista previa de su certificado</button>}
+    </div>
+    <div className="cert-review-footer"><p className="cert-help">Los cambios se aplican al momento. Guarda {masterclass ? 'el respaldo' : 'el evento'} para conservarlos.</p><div className="cert-button-row">{!masterclass && <button type="button" className="button button-light" disabled={!person.evaluation.eligible} onClick={onPreview}><Eye size={16} /> Vista previa de su certificado</button>}<button type="button" className="button button-primary" onClick={onClose}>Listo</button></div></div>
   </section>
+  </div>
 }

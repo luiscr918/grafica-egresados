@@ -147,6 +147,7 @@ export function CertificateWorkspace({ user, masterclass = false }) {
       const { generateCertificates } = await import('./lib/certificates.js')
       const bytes = await generateCertificates(event, targets)
       setPreview({ url: URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' })), revision })
+      setSelectedId(null)
       setStep(3)
     })
   }

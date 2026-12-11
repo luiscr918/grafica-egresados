@@ -85,7 +85,16 @@
 .cert-status { display: inline-block; padding: 5px 7px; border-radius: 5px; background: #fff5dc; color: #906a17; font-size: 10px; line-height: 1.5; min-width: 100px; }
 .cert-status.ready { color: #24724c; background: #e7f6ed; }
 .cert-status.muted { color: #768591; background: #edf1f4; }
-.cert-review-panel { margin-top: 23px; padding: 22px; border: 1px solid #b7d9f4; border-radius: 9px; background: #fbfdff; }
+.cert-review-backdrop { position: fixed; inset: 0; z-index: 900; display: grid; place-items: center; padding: 24px; background: #102b48a6; backdrop-filter: blur(3px); }
+.cert-review-panel { display: flex; flex-direction: column; width: min(880px, 100%); min-width: 0; max-height: calc(100dvh - 48px); border: 1px solid #dce6ed; border-radius: 16px; background: #fff; box-shadow: 0 24px 80px #102b484d; overflow: hidden; }
+.cert-review-heading { flex-shrink: 0; padding: 22px 26px 18px; margin: 0; border-bottom: 1px solid #e1eaf1; background: #f5f9fd; }
+.cert-review-heading h3 { font-size: 20px; overflow-wrap: anywhere; }
+.cert-review-heading .eyebrow { color: #1679bd; margin-bottom: 5px; }
+.cert-review-heading .icon-button { flex-shrink: 0; }
+.cert-review-body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 24px 26px; }
+.cert-review-footer { flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 16px 26px; border-top: 1px solid #e1eaf1; background: #f8fbfd; }
+.cert-review-footer > .cert-help { flex: 1; min-width: 180px; margin: 0; }
+.cert-review-footer .button { font-size: 12px; }
 .cert-name-tools { display: flex; gap: 13px; align-items: end; flex-wrap: wrap; }
 .cert-name-tools label { max-width: 160px; font-size: 10px !important; }
 .cert-originals { margin: 18px 0; padding: 13px; background: #f0f5f9; border-radius: 6px; }
@@ -162,3 +171,4 @@
 @media (max-width: 1150px) { .cert-title { flex-direction: column; gap: 17px; } .cert-layout { grid-template-columns: 200px minmax(0, 1fr); gap: 15px; } .cert-panel { padding: 18px; } .cert-import-grid, .cert-fields-four { grid-template-columns: repeat(2, minmax(0, 1fr)); } .cert-import-grid { grid-template-columns: 1fr; } .cert-signers { grid-template-columns: 1fr; } }
 @media (max-width: 800px) { .cert-layout { grid-template-columns: 1fr; } .cert-sidebar { position: static; } .cert-event-list { grid-template-columns: repeat(2, minmax(0, 1fr)); max-height: 230px; } .cert-stat-grid { grid-template-columns: repeat(2, 1fr); } .cert-panel-heading { flex-wrap: wrap; } .cert-sidebar > .cert-help { margin-top: 12px; } }
 @media (max-width: 520px) { .cert-workspace { padding: 25px 12px 60px; } .cert-panel { padding: 17px 12px; } .cert-fields, .cert-fields-three, .cert-fields-four { grid-template-columns: 1fr; } .cert-steps button { flex-direction: column; gap: 5px; padding: 10px 5px; font-size: 11px; } .cert-name-tools { align-items: start; } .cert-button-row { width: 100%; } .cert-button-row .button { width: 100%; } .cert-review-panel { padding: 17px 12px; } .cert-time-summary { flex-direction: column; } .cert-review-tools > select { width: 100%; } .cert-pdf-preview iframe { height: 470px; } }
+@media (max-width: 520px) { .cert-review-backdrop { padding: 10px; } .cert-review-panel { max-height: calc(100dvh - 20px); padding: 0; border-radius: 12px; } .cert-review-heading { padding: 17px 16px 14px; flex-wrap: nowrap; } .cert-review-heading h3 { font-size: 17px; } .cert-review-body { padding: 18px 16px; } .cert-review-footer { padding: 12px 16px; gap: 10px; } .cert-review-footer .cert-button-row { flex-wrap: nowrap; } .cert-review-footer .button { width: auto; flex: 1; padding: 10px; } }
